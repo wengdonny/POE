@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POE 1 & 2 台服買裝與工藝備忘助手</title>
+<style>
+  :root {
+    --bg-dark: #0e0e10;
+    --bg-panel: #18181c;
+    --bg-card: #222228;
+    --border-gold: #8c6d46;
+    --text-gold: #dfcf99;
+    --text-main: #e4e4e7;
+    --text-muted: #9ca3af;
+    --accent-green: #22c55e;
+    --accent-red: #ef4444;
+    --poe2-accent: #c2410c;
+  }
+
+  * { box-sizing: border-box; font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .container { width: 100%; max-width: 980px; }
+
+  header {
+    text-align: center;
+    border-bottom: 1px solid var(--border-gold);
+    padding-bottom: 15px;
+    margin-bottom: 16px;
+  }
+
+  h1 { color: var(--text-gold); margin: 0 0 8px 0; font-size: 1.6rem; letter-spacing: 1px; }
+  .subtitle { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 12px 0; }
+
+  /* 遊戲切換大按鈕 */
+  .game-switcher {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .game-btn {
+    padding: 10px 24px;
+    border-radius: 6px;
+    border: 1px solid #444;
+    background: #1c1c21;
+    color: var(--text-muted);
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .game-btn.active[data-game="poe1"] {
+    background: #2b2318;
+    border-color: var(--border-gold);
+    color: var(--text-gold);
+    box-shadow: 0 0 10px rgba(140, 109, 70, 0.3);
+  }
+
+  .game-btn.active[data-game="poe2"] {
+    background: #2e1610;
+    border-color: #ea580c;
+    color: #fdba74;
+    box-shadow: 0 0 10px rgba(234, 88, 12, 0.3);
+  }
+
+  /* 功能分頁 */
+  .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+  .tab-btn {
+    flex: 1; padding: 11px; background: var(--bg-panel); border: 1px solid #333;
+    color: var(--text-muted); font-size: 0.95rem; font-weight: bold; cursor: pointer;
+    border-radius: 6px; transition: all 0.2s;
+  }
+  .tab-btn.active { background: #26211a; border-color: var(--border-gold); color: var(--text-gold); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--bg-panel); border: 1px solid #2e2e36; border-radius: 8px; padding: 18px; }
+  .panel h2 { color: var(--text-gold); font-size: 1.15rem; margin-top: 0; border-bottom: 1px solid #2e2e36; padding-bottom: 10px; }
+
+  .slot-group { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 15px; }
+  .slot-btn {
+    padding: 6px 11px; background: var(--bg-card); border: 1px solid #3f3f46;
+    color: var(--text-main); border-radius: 4px; cursor: pointer; font-size: 0.88rem;
+  }
+  .slot-btn.active { background: var(--border-gold); color: #000; font-weight: bold; }
+
+  .stat-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg-card); padding: 9px 12px; border-radius: 6px; margin-bottom: 9px;
+  }
+  .stat-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; font-size: 0.92rem; }
+  .stat-row input[type="number"] {
+    width: 75px; padding: 5px 8px; background: #121215; border: 1px solid #444;
+    color: var(--text-gold); border-radius: 4px; text-align: right; font-weight: bold;
+  }
+
+  .output-item {
+    background: var(--bg-card); border-left: 3px solid var(--border-gold);
+    padding: 10px 12px; border-radius: 4px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .mod-text { font-size: 0.95rem; color: #93c5fd; }
+
+  .btn-copy {
+    background: #2d2d35; border: 1px solid var(--border-gold); color: var(--text-gold);
+    padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; white-space: nowrap;
+  }
+  .btn-copy:hover { background: var(--border-gold); color: #000; }
+
+  .add-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  .add-form input {
+    padding: 8px 12px; background: var(--bg-card); border: 1px solid #444;
+    color: var(--text-main); border-radius: 4px;
+  }
+  .btn-primary {
+    background: var(--border-gold); color: #000; border: none;
+    padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;
+  }
+
+  .recipe-card { background: var(--bg-card); border: 1px solid #333; border-radius: 6px; padding: 14px; margin-bottom: 12px; }
+  .recipe-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .recipe-title { font-weight: bold; color: var(--text-gold); font-size: 1.05rem; }
+  .recipe-tag { font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; background: #333; color: #ccc; margin-left: 8px; }
+
+  .mat-list { display: flex; flex-wrap: wrap; gap: 10px; }
+  .mat-item {
+    background: #16161a; border: 1px solid #3a3a42; padding: 6px 10px;
+    border-radius: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.9rem;
+  }
+  .mat-item.done { border-color: var(--accent-green); color: var(--accent-green); }
+
+  .qty-btn {
+    background: #2c2c34; border: none; color: #fff; width: 22px; height: 22px;
+    border-radius: 3px; cursor: pointer; font-weight: bold;
+  }
+  .btn-del { background: transparent; border: none; color: var(--accent-red); cursor: pointer; font-size: 0.85rem; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--border-gold);
+    color: #000; padding: 10px 18px; border-radius: 6px; font-weight: bold;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>POE 台服買裝與工藝備忘助手</h1>
+    <p class="subtitle">雙螢幕開著用｜一鍵切換 POE 1 / POE 2 雙版本</p>
+    <div class="game-switcher">
+      <button class="game-btn active" data-game="poe1">⚔️ POE 1（一代）</button>
+      <button class="game-btn" data-game="poe2">🔥 POE 2（二代）</button>
+    </div>
+  </header>
+
+
+  <div class="tabs">
+    <button class="tab-btn active" id="btn-tab-market">1. 市集快速篩選＆書籤</button>
+    <button class="tab-btn" id="btn-tab-regex">2. 地圖 Regex 詞綴庫</button>
+    <button class="tab-btn" id="btn-tab-craft">3. 流派材料筆記本</button>
+  </div>
+
+  <!-- 第 1 頁：市集快速篩選 -->
+  <div id="tab-market" class="tab-content active">
+    <div class="grid-2">
+      <div class="panel">
+        <h2 id="step1-title">步驟一：選擇部位與需求數值 (POE 1)</h2>
+        <div style="display:flex; gap:8px; margin-bottom:15px;">
+          <input type="text" id="league-name" value="巫影密會" placeholder="輸入台服賽季名稱" style="flex:1; padding:8px 12px; background:#121215; border:1px solid #444; color:var(--text-gold); border-radius:4px; font-weight:bold;">
+          <button class="btn-primary" id="btn-open-trade" style="background:linear-gradient(180deg, #b88a44 0%, #8c6d46 100%); color:#000; padding:8px 16px;">🚀 一鍵開啟台服市集</button>
+        </div>
+        <div class="slot-group" id="slot-buttons"></div>
+        <div id="stat-inputs"></div>
+      </div>
+
+      <div class="panel">
+        <h2>步驟二：常用買裝條件書籤（自動儲存）</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0;">
+          在左側調好條件後按「存為書籤」（不打字會自動命名），點「🚀 開市集」直接帶入搜尋！
+        </p>
+        <div style="display:flex; gap:8px; margin-bottom:15px;">
+          <input type="text" id="preset-name" placeholder="書籤名稱（留空自動命名）" style="flex:1; padding:8px 12px; background:var(--bg-card); border:1px solid #444; color:var(--text-main); border-radius:4px;">
+          <button class="btn-primary" id="btn-save-preset">＋ 存為書籤</button>
+        </div>
+        <div id="preset-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第 2 頁：地圖 Regex 詞綴庫 -->
+  <div id="tab-regex" class="tab-content">
+    <div class="grid-2">
+      <div class="panel">
+        <h2 id="regex-title">勾選要排除的地圖詞綴（POE 1）</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0;">
+          勾選你流派「不能打」的致命詞綴，右側會自動產生排除用的 Regex 字串（帶 <b>!</b> 驚嘆號代表排除，發亮的地圖就是安全的）。
+        </p>
+        <div id="regex-options"></div>
+      </div>
+
+      <div class="panel">
+        <h2>倉庫搜尋欄專用 Regex（一鍵複製）</h2>
+        <div style="background:#121215; border:1px solid var(--border-gold); padding:12px; border-radius:6px; margin-bottom:12px; font-family:monospace; font-size:1.05rem; color:#4ade80; word-break:break-all;" id="regex-result">
+          請在左側勾選要排除的詞綴...
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:20px;">
+          <button class="btn-primary" id="btn-copy-regex" style="flex:1;">📋 一鍵複製 Regex</button>
+          <button class="btn-copy" id="btn-clear-regex">清空勾選</button>
+        </div>
+
+        <h2 style="font-size:1.05rem;">常用 Regex 組合書籤（自動儲存）</h2>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="regex-preset-name" placeholder="組合名稱（例：物理近戰防反傷）" style="flex:1; padding:8px 12px; background:var(--bg-card); border:1px solid #444; color:var(--text-main); border-radius:4px;">
+          <button class="btn-primary" id="btn-save-regex">＋ 存為常用</button>
+        </div>
+        <div id="regex-preset-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第 3 頁：流派材料筆記本 -->
+  <div id="tab-craft" class="tab-content">
+    <div class="panel">
+      <h2 id="craft-title">新增流派目標（自動儲存於瀏覽器）</h2>
+      <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+        <span style="color:var(--text-gold); font-size:0.9rem; white-space:nowrap;">⚡ 快速帶入範本：</span>
+        <select id="recipe-preset-select" style="flex:1; padding:8px 12px; background:var(--bg-card); border:1px solid var(--border-gold); color:var(--text-main); border-radius:4px;">
+          <option value="">-- 選擇常用塗油 / 工藝 / 符文自動填入 --</option>
+        </select>
+      </div>
+      <div class="add-form">
+        <input type="text" id="new-title" placeholder="目標名稱（例：項鍊塗油 - 魅力）" style="flex:2; min-width:180px;">
+        <input type="text" id="new-tag" placeholder="分類（例：塗油 / 工藝台）" style="width:130px;">
+        <input type="text" id="new-mats" placeholder="材料格式：金色聖油*1, 乳白聖油*2" style="flex:2; min-width:200px;">
+        <button class="btn-primary" id="btn-add-recipe">＋ 新增追蹤</button>
+      </div>
+      <div id="recipe-list"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">已複製到剪貼簿！</div>
+<script>
+  var currentGame = 'poe1';
+
+  var gameConfig = {
+    poe1: {
+      title: '步驟一：選擇部位與需求數值 (POE 1)',
+      defaultLeague: '巫影密會',
+      urlPath: '/trade/' + 'search/',
+      regexTabLabel: '2. 地圖 Regex 詞綴庫',
+      craftTabLabel: '3. 塗油／工藝材料筆記本',
+      craftPlaceholder: '目標名稱（例：項鍊塗油 - 魅力）',
+      tagPlaceholder: '分類（例：塗油 / 工藝台）',
+      matsPlaceholder: '材料格式：金色聖油*1, 乳白聖油*2',
+      slots: [
+        { name: '全部裝備', cat: '' },
+        { name: '頭部', cat: 'armour.helmet' },
+        { name: '胸甲', cat: 'armour.chest' },
+        { name: '手套', cat: 'armour.gloves' },
+        { name: '鞋子', cat: 'armour.boots' },
+        { name: '盾牌', cat: 'armour.shield' },
+        { name: '箭袋', cat: 'armour.quiver' },
+        { name: '項鍊', cat: 'accessory.amulet' },
+        { name: '戒指', cat: 'accessory.ring' },
+        { name: '腰帶', cat: 'accessory.belt' },
+        { name: '飾品', cat: 'accessory.trinket' },
+        { name: '珠寶', cat: 'jewel' },
+        { name: '星團珠寶', cat: 'jewel.cluster' },
+        { name: '深淵珠寶', cat: 'jewel.abyss' },
+        { name: '單手武器', cat: 'weapon.one' },
+        { name: '雙手武器', cat: 'weapon.two' },
+        { name: '弓', cat: 'weapon.bow' },
+        { name: '法杖', cat: 'weapon.wand' },
+        { name: '長杖', cat: 'weapon.staff' },
+        { name: '藥劑', cat: 'flask' }
+      ],
+      stats: [
+        { label: '總元素抗性 (三抗總和)', short: '抗', type: 'stat', id: 'pseudo.pseudo_total_elemental_resistance', def: 90, chk: true },
+        { label: '最大生命 (含力量換算)', short: '血', type: 'stat', id: 'pseudo.pseudo_total_life', def: 70, chk: true },
+        { label: '總能力值 (力+敏+智)', short: '能力', type: 'stat', id: 'pseudo.pseudo_total_attributes', def: 60, chk: false },
+        { label: '混沌抗性', short: '混抗', type: 'stat', id: 'pseudo.pseudo_total_chaos_resistance', def: 25, chk: false },
+        { label: '移動速度 (鞋子必勾)', short: '跑', type: 'stat', id: 'pseudo.pseudo_increased_movement_speed', def: 25, chk: false },
+        { label: '攻擊與法術暴擊率', short: '暴率', type: 'stat', id: 'pseudo.pseudo_global_critical_strike_chance', def: 30, chk: false }
+      ],
+      defaultPresets: [
+        { name: '三抗高血戒指 (90抗 / 70血)', slot: '戒指', stats: [{checked:true,val:'90'},{checked:true,val:'70'},{checked:false,val:'60'},{checked:false,val:'25'},{checked:false,val:'25'},{checked:false,val:'30'}] },
+        { name: '拓荒跑速抗性鞋 (25跑 / 70抗 / 60血)', slot: '鞋子', stats: [{checked:true,val:'70'},{checked:true,val:'60'},{checked:false,val:'60'},{checked:false,val:'25'},{checked:true,val:'25'},{checked:false,val:'30'}] }
+      ],
+      recipeTemplates: [
+        { title: '項鍊塗油：魅力 (Charisma - 魔力保留)', tag: '聖油塗油', mats: '乳白聖油*1, 金色聖油*2' },
+        { title: '項鍊塗油：野獸之心 (Heart of the Oak - 血量回血)', tag: '聖油塗油', mats: '碧藍聖油*1, 靛藍聖油*1, 紫羅蘭聖油*1' },
+        { title: '項鍊塗油：主權 (Sovereignty - 魔力保留)', tag: '聖油塗油', mats: '白銀聖油*1, 乳白聖油*1, 金色聖油*1' },
+        { title: '項鍊塗油：哨兵 (Sentinel - 全抗與護甲閃避)', tag: '聖油塗油', mats: '清澈聖油*1, 琥珀聖油*1, 翠綠聖油*1' },
+        { title: '戒指工藝：非引導技能魔力消耗 -7', tag: '工藝台', mats: '混沌石*4' },
+        { title: '鞋子工藝：移動速度與猛攻', tag: '工藝台', mats: '混沌石*4' }
+      ],
+      defaultRecipes: [
+        { id: 1, title: '項鍊塗油：魅力 (Charisma)', tag: '聖油塗油', mats: [{ name: '乳白聖油', need: 1, have: 0 }, { name: '金色聖油', need: 2, have: 1 }] },
+        { id: 2, title: '戒指工藝：非引導技能魔力消耗 -7', tag: '工藝台', mats: [{ name: '混沌石', need: 4, have: 4 }] }
+      ]
+    },
+    poe2: {
+      title: '步驟一：選擇部位與需求數值 (POE 2)',
+      defaultLeague: '瓦爾克拉斯征服者',
+      urlPath: '/trade2/' + 'search/poe2/',
+      regexTabLabel: '2. 換界石 Regex 詞綴庫',
+      craftTabLabel: '3. 符文鑲嵌／塗油筆記本',
+      craftPlaceholder: '目標名稱（例：胸甲插雙鐵符文 / 項鍊塗油）',
+      tagPlaceholder: '分類（例：符文 / 塗油）',
+      matsPlaceholder: '材料格式：鐵符文*2, 暴風符文*1',
+      slots: [
+        { name: '全部裝備', cat: '' },
+        { name: '頭部', cat: 'armour.helmet' },
+        { name: '胸甲', cat: 'armour.chest' },
+        { name: '手套', cat: 'armour.gloves' },
+        { name: '鞋子', cat: 'armour.boots' },
+        { name: '盾牌', cat: 'armour.shield' },
+        { name: '法器', cat: 'armour.focus' },
+        { name: '箭袋', cat: 'armour.quiver' },
+        { name: '項鍊', cat: 'accessory.amulet' },
+        { name: '戒指', cat: 'accessory.ring' },
+        { name: '腰帶', cat: 'accessory.belt' },
+        { name: '護符', cat: 'accessory.charm' },
+        { name: '珠寶', cat: 'jewel' },
+        { name: '細杖', cat: 'weapon.quarterstaff' },
+        { name: '十字弓', cat: 'weapon.crossbow' },
+        { name: '弓', cat: 'weapon.bow' },
+        { name: '法杖', cat: 'weapon.wand' },
+        { name: '長杖', cat: 'weapon.staff' },
+        { name: '權杖', cat: 'weapon.sceptre' },
+        { name: '單手錘', cat: 'weapon.onemace' },
+        { name: '雙手錘', cat: 'weapon.twomace' }
+      ],
+      stats: [
+        { label: '總元素抗性 (三抗總和)', short: '抗', type: 'stat', id: 'pseudo.pseudo_total_elemental_resistance', def: 75, chk: true },
+        { label: '最大生命 (偽屬性總和)', short: '血', type: 'stat', id: 'pseudo.pseudo_total_life', def: 80, chk: true },
+        { label: '裝備能量護盾 (ES基底)', short: '護盾', type: 'equip', id: 'es', def: 200, chk: false },
+        { label: '裝備精魂 (Spirit基底)', short: '精魂', type: 'equip', id: 'spirit', def: 30, chk: false },
+        { label: '移動速度 (鞋子必勾)', short: '跑', type: 'stat', id: 'pseudo.pseudo_increased_movement_speed', def: 25, chk: false },
+        { label: '增加物品稀有度 (打寶率)', short: '稀有度', type: 'stat', id: 'pseudo.pseudo_increased_rarity', def: 20, chk: false }
+      ],
+      defaultPresets: [
+        { name: '二代高精魂高血胸甲 (30精魂 / 80血 / 60抗)', slot: '胸甲', stats: [{checked:true,val:'60'},{checked:true,val:'80'},{checked:false,val:'200'},{checked:true,val:'30'},{checked:false,val:'25'},{checked:false,val:'20'}] },
+        { name: '二代拓荒跑速抗性鞋 (25跑 / 60抗 / 70血)', slot: '鞋子', stats: [{checked:true,val:'60'},{checked:true,val:'70'},{checked:false,val:'200'},{checked:false,val:'30'},{checked:true,val:'25'},{checked:false,val:'20'}] }
+      ],
+      recipeTemplates: [
+        { title: '主手武器：雙鐵符文 (+40% 物理傷害)', tag: '符文鑲嵌', mats: '鐵符文*2' },
+        { title: '防具補全抗：冰河＋暴風＋烈焰符文', tag: '符文鑲嵌', mats: '冰河符文*1, 暴風符文*1, 烈焰符文*1' },
+        { title: '防具撐高血：雙肉體符文 (+80 最大生命)', tag: '符文鑲嵌', mats: '肉體符文*2' },
+        { title: '胸甲精魂核心：阿茲卡帕靈魂核心 (+15 精魂)', tag: '靈魂核心', mats: '阿茲卡帕靈魂核心*1' },
+        { title: '項鍊塗油：風暴編織者 (Stormcharged)', tag: '聖油塗油', mats: '罪惡情緒*1, 恐懼情緒*1, 孤立情緒*1' }
+      ],
+      defaultRecipes: [
+        { id: 1, title: '主手武器：鑲嵌雙鐵符文 (+40% 物理傷害)', tag: '符文鑲嵌', mats: [{ name: '鐵符文', need: 2, have: 1 }] },
+        { id: 2, title: '防具補抗：冰霜與閃電符文', tag: '符文鑲嵌', mats: [{ name: '冰河符文', need: 1, have: 1 }, { name: '暴風符文', need: 1, have: 0 }] }
+      ]
+    }
+  };
+
+  var regexData = {
+    poe1: [
+      { label: '【一般】反射元素傷害 ➔ 自己打怪會被元素反傷秒殺', key: '反射元素' },
+      { label: '【一般】反射物理傷害 ➔ 自己打怪會被物理反傷秒殺', key: '反射物理' },
+      { label: '【一般】無法偷取 ➔ 攻擊/法術完全吸不到血跟魔', key: '無法偷取' },
+      { label: '【一般】無法回復 ➔ 秒回血、秒回魔、回護盾全部歸零', key: '無法回復' },
+      { label: '【一般】減少回復速度 ➔ 血/護盾恢復速度大幅變慢', key: '回復率' },
+      { label: '【一般】減少最大抗性 ➔ 玩家 -% 全部最大抗性', key: '全部最大' },
+      { label: '【一般】減少格擋率 ➔ 格擋流防禦直接廢一半', key: '格擋' },
+      { label: '【一般】減少冷卻回復 ➔ 位移與觸發技能 CD 變超長', key: '冷卻' },
+      { label: '【一般】減少光環效果 ➔ 堅定/優雅/抗性光環變弱', key: '光環' },
+      { label: '【一般】冰緩/感電/燃燒地面 ➔ 滿地負面地板，走位受限', key: '冰緩|感電|燃燒' },
+      { label: '【T17】區域含有不穩定的核心 ➔ 追蹤黑球撞到引爆秒殺', key: '不穩定' },
+      { label: '【T17】區域含有溺斃之球 ➔ 追蹤水球罩住幾秒後窒息即死', key: '溺斃' },
+      { label: '【T17】怪物造成石化 ➔ 被打幾下動作變超慢最後石化定身', key: '石化' },
+      { label: '【T17】區域內玩家被死標 ➔ 無法回血盾且承傷大幅提高', key: '死標' },
+      { label: '【T17】玩家少行動速度 ➔ 放技能越快動作越慢', key: '行動速' },
+      { label: '【T17】Rare 怪物擁有塑者之觸 ➔ 金怪放塑界者大槌與死光', key: '塑者' },
+      { label: '【T17】Rare 怪物擁有惡魔之觸 ➔ 金怪放尊師超大紫圈爆炸', key: '惡魔' },
+      { label: '【T17】怪物移除生命/魔力/護盾 ➔ 高頻怪把藍血打乾', key: '移除' },
+      { label: '【T17】承受暴擊傷害額外提高 ➔ 沒滿減暴傷被摸到直接暴斃', key: '暴擊傷害' },
+      { label: '【T17】玩家防禦降低 ➔ 護甲/閃避/護盾整體坦度大減', key: '防禦' },
+      { label: '【T17】怪物獲得額外最大能量護盾 ➔ 怪物多一層超厚白盾', key: '額外最大' },
+      { label: '【T17】怪物附加 3 次連鎖 ➔ 彈射打召喚物，召喚/圖騰必死', key: '連鎖' },
+      { label: '【T17】怪物發射 2 額外投射物 ➔ 彈幕變三倍散彈', key: '額外投' },
+      { label: '【T17】怪物 100% 壓抑法術傷害 ➔ 法術流派傷害直接減半', key: '壓抑' }
+    ],
+    poe2: [
+      { label: '【生存】減少生命/護盾恢復 ➔ 秒回血、喝水與回盾變超慢', key: '恢復率' },
+      { label: '【生存】無法偷取生命/魔力 ➔ 攻擊與法術完全吸不到血跟魔', key: '偷取' },
+      { label: '【生存】減少最大元素抗性 ➔ 三抗上限直接被扣，吃大招極易秒殺', key: '最大元素' },
+      { label: '【生存】怪物元素穿透 ➔ 無視你部分元素抗性，硬吃法術極痛', key: '穿透' },
+      { label: '【生存】怪物獲得額外混沌傷 ➔ 混抗沒撐高的話會被混沌傷灌死', key: '混沌' },
+      { label: '【生存】怪物獲得額外火焰/冰冷/閃電傷 ➔ 怪物整體傷害大幅暴增', key: '額外火焰|額外冰冷|額外閃電' },
+      { label: '【暴斃】怪物額外暴擊與暴傷 ➔ 怪物暴擊率與爆傷暴增，易被一刀秒', key: '暴擊' },
+      { label: '【暴斃】怪物發射額外投射物 ➔ 遠程怪彈幕變散彈，貼臉直接秒殺', key: '投射物' },
+      { label: '【暴斃】怪物增加攻速/施法/跑速 ➔ 怪物瘋狂衝臉連招，反應時間變超短', key: '攻擊速度' },
+      { label: '【暴斃】怪物增加範圍效果 ➔ 地板紅圈與王的大招範圍變超大極難躲', key: '範圍效果' },
+      { label: '【防禦】減少護甲與閃避 ➔ 物理減傷與閃避率大幅下降，容易吃滿傷害', key: '護甲' },
+      { label: '【防禦】減少格擋率 ➔ 舉盾與格擋流防禦直接廢一半', key: '格擋' },
+      { label: '【防禦】玩家異常狀態門檻降低 ➔ 極容易被怪物一摸就冰凍、感電或點燃', key: '異常狀態' },
+      { label: '【防禦】玩家暈眩門檻降低 ➔ 被怪摸到就狂吃硬直，連翻滾都按不出來', key: '暈眩' },
+      { label: '【手感】減少冷卻回復速度 ➔ 技能與閃避冷卻拉長，連招手感變超卡', key: '冷卻' },
+      { label: '【手感】玩家受到詛咒（衰弱/元素要害/時空鎖鏈）➔ 全身被套減益光環', key: '詛咒' },
+      { label: '【環境】燃燒/感電/冰緩地面 ➔ 滿地負面地板，走位受限且持續扣血', key: '地面' },
+      { label: '【硬度】怪物物理傷害減免 ➔ 純物理流派打怪變刮痧，清圖變超慢', key: '物理傷害' },
+      { label: '【硬度】怪物元素抗性提高 ➔ 元素流派打怪變硬，爆發不夠會打很久', key: '元素抗性' },
+      { label: '【硬度】怪物獲得額外能量護盾 ➔ 怪物多一層超厚白盾，極難秒殺', key: '能量護盾' }
+    ]
+  };
+
+
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    setTimeout(function() { t.style.opacity = '0'; }, 1800);
+  }
+
+  // 三分頁切換
+  var tabMap = [
+    { btn: 'btn-tab-market', pane: 'tab-market' },
+    { btn: 'btn-tab-regex', pane: 'tab-regex' },
+    { btn: 'btn-tab-craft', pane: 'tab-craft' }
+  ];
+
+  tabMap.forEach(function(t) {
+    document.getElementById(t.btn).addEventListener('click', function() {
+      tabMap.forEach(function(other) {
+        document.getElementById(other.btn).classList.remove('active');
+        document.getElementById(other.pane).classList.remove('active');
+      });
+      document.getElementById(t.btn).classList.add('active');
+      document.getElementById(t.pane).classList.add('active');
+    });
+  });
+
+  // 切換遊戲版本 (POE1 / POE2)
+  document.querySelectorAll('.game-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.game-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      currentGame = btn.getAttribute('data-game');
+      initGameUI();
+      showToast('已切換至 ' + (currentGame === 'poe1' ? 'POE 1（一代）' : 'POE 2（二代）'));
+    });
+  });
+
+  function initGameUI() {
+    var cfg = gameConfig[currentGame];
+    document.getElementById('step1-title').textContent = cfg.title;
+    document.getElementById('league-name').value = cfg.defaultLeague;
+    document.getElementById('btn-tab-regex').textContent = cfg.regexTabLabel;
+    document.getElementById('btn-tab-craft').textContent = cfg.craftTabLabel;
+    document.getElementById('new-title').placeholder = cfg.craftPlaceholder;
+    document.getElementById('new-tag').placeholder = cfg.tagPlaceholder;
+    document.getElementById('new-mats').placeholder = cfg.matsPlaceholder;
+
+    // 渲染部位按鈕
+    var slotBox = document.getElementById('slot-buttons');
+    slotBox.innerHTML = '';
+    cfg.slots.forEach(function(s, idx) {
+      var b = document.createElement('button');
+      b.className = 'slot-btn' + (idx === 0 ? ' active' : '');
+      b.textContent = s.name;
+      b.setAttribute('data-slot', s.name);
+      b.setAttribute('data-cat', s.cat);
+      b.addEventListener('click', function() {
+        slotBox.querySelectorAll('.slot-btn').forEach(function(x) { x.classList.remove('active'); });
+        b.classList.add('active');
+        document.querySelectorAll('#stat-inputs .stat-row').forEach(function(r) {
+          if (r.getAttribute('data-short') === '跑') {
+            r.querySelector('input[type="checkbox"]').checked = (s.name === '鞋子');
+          }
+        });
+      });
+      slotBox.appendChild(b);
+    });
+
+    // 渲染條件選項
+    var statBox = document.getElementById('stat-inputs');
+    statBox.innerHTML = '';
+    cfg.stats.forEach(function(st) {
+      var row = document.createElement('div');
+      row.className = 'stat-row';
+      row.setAttribute('data-short', st.short);
+      row.setAttribute('data-type', st.type);
+      row.setAttribute('data-id', st.id);
+
+      var lbl = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = st.chk;
+      lbl.appendChild(cb);
+      lbl.appendChild(document.createTextNode(' ' + st.label));
+
+      var num = document.createElement('input');
+      num.type = 'number';
+      num.value = st.def;
+      num.min = '1';
+
+      row.appendChild(lbl);
+      row.appendChild(num);
+      statBox.appendChild(row);
+    });
+
+    // 渲染第三頁下拉選單範本
+    var sel = document.getElementById('recipe-preset-select');
+    sel.innerHTML = '<option value="">-- 選擇常用塗油 / 工藝 / 符文自動填入 --</option>';
+    (cfg.recipeTemplates || new Array()).forEach(function(tpl, idx) {
+      var opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = tpl.title + '（' + tpl.mats + '）';
+      sel.appendChild(opt);
+    });
+
+    renderPresets();
+    renderRegexUI();
+    renderRecipes();
+  }
+
+  // 下拉選單自動帶入
+  document.getElementById('recipe-preset-select').addEventListener('change', function() {
+    var idx = this.value;
+    if (idx === '') return;
+    var tpl = gameConfig[currentGame].recipeTemplates[idx];
+    if (tpl) {
+      document.getElementById('new-title').value = tpl.title;
+      document.getElementById('new-tag').value = tpl.tag;
+      document.getElementById('new-mats').value = tpl.mats;
+      showToast('已帶入範本，可直接按「＋ 新增追蹤」！');
+    }
+  });
+
+  // 一鍵開啟台服市集
+  document.getElementById('btn-open-trade').addEventListener('click', function() {
+    var cfg = gameConfig[currentGame];
+    var league = document.getElementById('league-name').value.trim() || cfg.defaultLeague;
+    var activeSlot = document.querySelector('.slot-btn.active');
+    var cat = activeSlot ? activeSlot.getAttribute('data-cat') : '';
+
+    var statFilters = new Array();
+    var equipFilters = {};
+    var hasEquip = false;
+
+    document.querySelectorAll('#stat-inputs .stat-row').forEach(function(row) {
+      var cb = row.querySelector('input[type="checkbox"]');
+      var num = parseInt(row.querySelector('input[type="number"]').value, 10);
+      var fType = row.getAttribute('data-type');
+      var fId = row.getAttribute('data-id');
+
+      if (cb.checked && fId) {
+        if (fType === 'stat') {
+          var item = { id: fId };
+          if (!isNaN(num)) item.value = { min: num };
+          statFilters.push(item);
+        } else if (fType === 'equip' && !isNaN(num)) {
+          equipFilters[fId] = { min: num };
+          hasEquip = true;
+        }
+      }
+    });
+
+    var queryObj = {
+      query: {
+        status: { option: 'online' },
+        stats: [{ type: 'and', filters: statFilters }]
+      },
+      sort: { price: 'asc' }
+    };
+
+    var filtersObj = {};
+    if (cat) filtersObj.type_filters = { filters: { category: { option: cat } } };
+    if (hasEquip) filtersObj.equipment_filters = { filters: equipFilters };
+    if (Object.keys(filtersObj).length > 0) queryObj.query.filters = filtersObj;
+
+    var domain = 'https://' + 'pathofexile.tw';
+    var url = domain + cfg.urlPath + encodeURIComponent(league) + '?q=' + encodeURIComponent(JSON.stringify(queryObj));
+    window.open(url, '_blank');
+  });
+
+  // 第一頁書籤
+  function getPresets() {
+    var key = 'poe_presets_' + currentGame;
+    return JSON.parse(localStorage.getItem(key)) || JSON.parse(JSON.stringify(gameConfig[currentGame].defaultPresets));
+  }
+
+  function savePresets(listData) {
+    localStorage.setItem('poe_presets_' + currentGame, JSON.stringify(listData));
+    renderPresets();
+  }
+
+  function applyPreset(p) {
+    document.querySelectorAll('.slot-btn').forEach(function(b) {
+      if (b.getAttribute('data-slot') === p.slot) {
+        b.classList.add('active');
+      } else {
+        b.classList.remove('active');
+      }
+    });
+    document.querySelectorAll('#stat-inputs .stat-row').forEach(function(row, idx) {
+      if (p.stats[idx]) {
+        row.querySelector('input[type="checkbox"]').checked = p.stats[idx].checked;
+        row.querySelector('input[type="number"]').value = p.stats[idx].val;
+      }
+    });
+  }
+
+  function renderPresets() {
+    var list = document.getElementById('preset-list');
+    list.innerHTML = '';
+    var presets = getPresets();
+
+    presets.forEach(function(p, idx) {
+      var item = document.createElement('div');
+      item.className = 'output-item';
+
+      var infoDiv = document.createElement('div');
+      var titleSpan = document.createElement('span');
+      titleSpan.className = 'mod-text';
+      titleSpan.style.color = 'var(--text-gold)';
+      titleSpan.style.fontWeight = 'bold';
+      titleSpan.textContent = p.name;
+
+      var subSpan = document.createElement('div');
+      subSpan.style.fontSize = '0.8rem';
+      subSpan.style.color = 'var(--text-muted)';
+      subSpan.style.marginTop = '3px';
+      subSpan.textContent = '部位：' + p.slot;
+
+      infoDiv.appendChild(titleSpan);
+      infoDiv.appendChild(subSpan);
+
+      var btnGroup = document.createElement('div');
+      btnGroup.style.display = 'flex';
+      btnGroup.style.gap = '6px';
+
+      var editBtn = document.createElement('button');
+      editBtn.className = 'btn-copy';
+      editBtn.textContent = '✏️ 修改';
+      editBtn.addEventListener('click', function() {
+        var newName = prompt('請輸入新的書籤名稱：', p.name);
+        if (newName === null) return;
+        if (newName.trim() !== '') p.name = newName.trim();
+        if (confirm('要順便把「左側目前勾選的部位與數值」覆蓋更新到這組書籤嗎？\n（按「確定」更新數值，按「取消」只改名稱）')) {
+          var activeSlot = document.querySelector('.slot-btn.active');
+          p.slot = activeSlot ? activeSlot.getAttribute('data-slot') : '全部裝備';
+          var newStats = new Array();
+          document.querySelectorAll('#stat-inputs .stat-row').forEach(function(row) {
+            newStats.push({
+              checked: row.querySelector('input[type="checkbox"]').checked,
+              val: row.querySelector('input[type="number"]').value
+            });
+          });
+          p.stats = newStats;
+        }
+        savePresets(presets);
+        showToast('書籤已更新！');
+      });
+
+      var quickOpenBtn = document.createElement('button');
+      quickOpenBtn.className = 'btn-copy';
+      quickOpenBtn.style.background = 'var(--border-gold)';
+      quickOpenBtn.style.color = '#000';
+      quickOpenBtn.style.fontWeight = 'bold';
+      quickOpenBtn.textContent = '🚀 開市集';
+      quickOpenBtn.addEventListener('click', function() {
+        applyPreset(p);
+        document.getElementById('btn-open-trade').click();
+      });
+
+      var delBtn = document.createElement('button');
+      delBtn.className = 'btn-del';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', function() {
+        presets.splice(idx, 1);
+        savePresets(presets);
+      });
+
+      btnGroup.appendChild(editBtn);
+      btnGroup.appendChild(quickOpenBtn);
+      btnGroup.appendChild(delBtn);
+
+      item.appendChild(infoDiv);
+      item.appendChild(btnGroup);
+      list.appendChild(item);
+    });
+  }
+
+  document.getElementById('btn-save-preset').addEventListener('click', function() {
+    var nameInput = document.getElementById('preset-name');
+    var name = nameInput.value.trim();
+    var activeSlot = document.querySelector('.slot-btn.active');
+    var slotName = activeSlot ? activeSlot.getAttribute('data-slot') : '全部裝備';
+
+    var autoTags = new Array();
+    var statsState = new Array();
+
+    document.querySelectorAll('#stat-inputs .stat-row').forEach(function(row) {
+      var isChecked = row.querySelector('input[type="checkbox"]').checked;
+      var val = row.querySelector('input[type="number"]').value;
+      var shortLbl = row.getAttribute('data-short');
+      statsState.push({ checked: isChecked, val: val });
+      if (isChecked) autoTags.push(val + shortLbl);
+    });
+
+    if (!name) {
+      name = autoTags.length > 0 ? (slotName + ' (' + autoTags.join(' / ') + ')') : slotName;
+    }
+
+    var presets = getPresets();
+    presets.unshift({ name: name, slot: slotName, stats: statsState });
+    nameInput.value = '';
+    savePresets(presets);
+    showToast('已儲存買裝書籤！');
+  });
+
+  // 第二頁 Regex 詞綴庫
+  function renderRegexUI() {
+    var titleEl = document.getElementById('regex-title');
+    if (titleEl) {
+      titleEl.textContent = currentGame === 'poe1' ? '勾選要排除的地圖詞綴（POE 1）' : '勾選要排除的換界石詞綴（POE 2）';
+    }
+    var box = document.getElementById('regex-options');
+    if (!box) return;
+    box.innerHTML = '';
+
+    var items = regexData[currentGame] || new Array();
+    items.forEach(function(item) {
+      var row = document.createElement('div');
+      row.className = 'stat-row';
+
+      var lbl = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.setAttribute('data-key', item.key);
+      cb.addEventListener('change', updateRegexOutput);
+
+      lbl.appendChild(cb);
+      lbl.appendChild(document.createTextNode(' ' + item.label));
+      row.appendChild(lbl);
+      box.appendChild(row);
+    });
+
+    updateRegexOutput();
+    renderRegexPresets();
+  }
+
+  function updateRegexOutput() {
+    var keys = new Array();
+    document.querySelectorAll('#regex-options input[type="checkbox"]').forEach(function(cb) {
+      if (cb.checked) keys.push(cb.getAttribute('data-key'));
+    });
+    var resBox = document.getElementById('regex-result');
+    if (keys.length === 0) {
+      resBox.textContent = '請在左側勾選要篩選的詞綴...';
+      resBox.style.color = '#666';
+    } else {
+      var regexStr = keys.join('|');
+      var len = regexStr.length;
+      resBox.textContent = regexStr;
+      if (currentGame === 'poe1' && len > 50) {
+        resBox.style.color = '#ef4444';
+        showToast('注意：已達 ' + len + ' 字，超過 POE1 的 50 字上限！');
+      } else {
+        resBox.style.color = '#4ade80';
+      }
+    }
+  }
+
+  document.getElementById('btn-copy-regex').addEventListener('click', function() {
+    var txt = document.getElementById('regex-result').textContent;
+    if (txt.indexOf('請在左側') !== -1) {
+      return;
+    }
+    navigator.clipboard.writeText(txt);
+    showToast('已複製 Regex：' + txt);
+  });
+
+  document.getElementById('btn-clear-regex').addEventListener('click', function() {
+    document.querySelectorAll('#regex-options input[type="checkbox"]').forEach(function(cb) {
+      cb.checked = false;
+    });
+    updateRegexOutput();
+  });
+
+  function getRegexPresets() {
+    var key = 'poe_regex_presets_' + currentGame;
+    return JSON.parse(localStorage.getItem(key)) || new Array();
+  }
+
+  function saveRegexPresets(list) {
+    localStorage.setItem('poe_regex_presets_' + currentGame, JSON.stringify(list));
+    renderRegexPresets();
+  }
+
+  function renderRegexPresets() {
+    var listEl = document.getElementById('regex-preset-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    var list = getRegexPresets();
+
+    if (list.length === 0) {
+      var tip = document.createElement('p');
+      tip.style.color = '#666';
+      tip.style.fontSize = '0.85rem';
+      tip.textContent = '尚未儲存任何 Regex 組合，勾選左側詞綴後可在此存檔。';
+      listEl.appendChild(tip);
+      return;
+    }
+
+    list.forEach(function(p, idx) {
+      var item = document.createElement('div');
+      item.className = 'output-item';
+
+      var infoDiv = document.createElement('div');
+      var titleSpan = document.createElement('div');
+      titleSpan.style.color = 'var(--text-gold)';
+      titleSpan.style.fontWeight = 'bold';
+      titleSpan.textContent = p.name;
+
+      var codeSpan = document.createElement('div');
+      codeSpan.style.fontSize = '0.82rem';
+      codeSpan.style.color = '#4ade80';
+      codeSpan.style.fontFamily = 'monospace';
+      codeSpan.textContent = p.regex;
+
+      infoDiv.appendChild(titleSpan);
+      infoDiv.appendChild(codeSpan);
+
+      var btnGroup = document.createElement('div');
+      btnGroup.style.display = 'flex';
+      btnGroup.style.gap = '6px';
+
+      var copyBtn = document.createElement('button');
+      copyBtn.className = 'btn-copy';
+      copyBtn.textContent = '📋 複製';
+      copyBtn.addEventListener('click', function() {
+        navigator.clipboard.writeText(p.regex);
+        showToast('已複製：' + p.regex);
+      });
+
+      var delBtn = document.createElement('button');
+      delBtn.className = 'btn-del';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', function() {
+        list.splice(idx, 1);
+        saveRegexPresets(list);
+      });
+
+      btnGroup.appendChild(copyBtn);
+      btnGroup.appendChild(delBtn);
+      item.appendChild(infoDiv);
+      item.appendChild(btnGroup);
+      listEl.appendChild(item);
+    });
+  }
+
+  document.getElementById('btn-save-regex').addEventListener('click', function() {
+    var txt = document.getElementById('regex-result').textContent;
+    if (txt.indexOf('請在左側') !== -1) {
+      return;
+    }
+    var nameInput = document.getElementById('regex-preset-name');
+    var name = nameInput.value.trim() || txt.replace(/\|/g, ' / ');
+    var list = getRegexPresets();
+    list.unshift({ name: name, regex: txt });
+    nameInput.value = '';
+    saveRegexPresets(list);
+    showToast('已儲存常用 Regex！');
+  });
+
+  // 第三頁材料筆記本
+  function getRecipes() {
+    var key = 'poe_recipes_' + currentGame;
+    return JSON.parse(localStorage.getItem(key)) || JSON.parse(JSON.stringify(gameConfig[currentGame].defaultRecipes));
+  }
+
+  function saveRecipes(data) {
+    localStorage.setItem('poe_recipes_' + currentGame, JSON.stringify(data));
+    renderRecipes();
+  }
+
+  function renderRecipes() {
+    var list = document.getElementById('recipe-list');
+    list.innerHTML = '';
+    var recipes = getRecipes();
+
+    recipes.forEach(function(r, rIdx) {
+      var card = document.createElement('div');
+      card.className = 'recipe-card';
+
+      var header = document.createElement('div');
+      header.className = 'recipe-header';
+
+      var titleWrap = document.createElement('div');
+      var titleSpan = document.createElement('span');
+      titleSpan.className = 'recipe-title';
+      titleSpan.textContent = r.title;
+
+      var tagSpan = document.createElement('span');
+      tagSpan.className = 'recipe-tag';
+      tagSpan.textContent = r.tag;
+
+      titleWrap.appendChild(titleSpan);
+      titleWrap.appendChild(tagSpan);
+
+      var delBtn = document.createElement('button');
+      delBtn.className = 'btn-del';
+      delBtn.textContent = '刪除';
+      delBtn.addEventListener('click', function() {
+        recipes.splice(rIdx, 1);
+        saveRecipes(recipes);
+      });
+
+      header.appendChild(titleWrap);
+      header.appendChild(delBtn);
+
+      var matList = document.createElement('div');
+      matList.className = 'mat-list';
+
+      r.mats.forEach(function(m) {
+        var isDone = m.have >= m.need;
+        var matItem = document.createElement('div');
+        matItem.className = 'mat-item' + (isDone ? ' done' : '');
+
+        var label = document.createElement('span');
+        label.textContent = (isDone ? '✔ ' : '• ') + m.name + ' (' + m.have + '/' + m.need + ')';
+
+        var minusBtn = document.createElement('button');
+        minusBtn.className = 'qty-btn';
+        minusBtn.textContent = '-';
+        minusBtn.addEventListener('click', function() {
+          m.have = Math.max(0, m.have - 1);
+          saveRecipes(recipes);
+        });
+
+        var plusBtn = document.createElement('button');
+        plusBtn.className = 'qty-btn';
+        plusBtn.textContent = '+';
+        plusBtn.addEventListener('click', function() {
+          m.have = m.have + 1;
+          saveRecipes(recipes);
+        });
+
+        matItem.appendChild(label);
+        matItem.appendChild(minusBtn);
+        matItem.appendChild(plusBtn);
+        matList.appendChild(matItem);
+      });
+
+      card.appendChild(header);
+      card.appendChild(matList);
+      list.appendChild(card);
+    });
+  }
+
+  document.getElementById('btn-add-recipe').addEventListener('click', function() {
+    var title = document.getElementById('new-title').value.trim();
+    var tag = document.getElementById('new-tag').value.trim() || '自訂目標';
+    var matsRaw = document.getElementById('new-mats').value.trim();
+
+    if (!title || !matsRaw) {
+      alert('請輸入目標名稱與材料清單！');
+      return;
+    }
+
+    var mats = matsRaw.split(/[,，]/).map(function(item) {
+      var parts = item.trim().split('*');
+      var mName = parts.shift().trim();
+      var mNeed = parseInt(parts.shift(), 10) || 1;
+      return { name: mName, need: mNeed, have: 0 };
+    });
+
+    var recipes = getRecipes();
+    recipes.unshift({ id: Date.now(), title: title, tag: tag, mats: mats });
+    document.getElementById('new-title').value = '';
+    document.getElementById('new-mats').value = '';
+    saveRecipes(recipes);
+    showToast('已新增至追蹤清單！');
+  });
+
+  initGameUI();
+</script>
+</body>
+</html>
