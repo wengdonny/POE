@@ -185,6 +185,39 @@
           <button class="btn-primary" id="btn-open-trade" style="background:linear-gradient(180deg, #b88a44 0%, #8c6d46 100%); color:#000; padding:8px 16px;">🚀 一鍵開啟台服市集</button>
         </div>
         <div class="slot-group" id="slot-buttons"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:15px;">
+          <select id="filter-rarity" style="flex:1; min-width:120px; padding:7px 10px; background:var(--bg-card); border:1px solid #444; color:var(--text-gold); border-radius:4px;">
+            <option value="">稀有度：任何</option>
+            <option value="nonunique">非傳奇道具 (黃/藍/白裝)</option>
+            <option value="unique">傳奇 (暗金裝)</option>
+            <option value="rare">稀有 (黃裝)</option>
+          </select>
+
+          <select id="filter-corrupted" style="flex:1; min-width:120px; padding:7px 10px; background:var(--bg-card); border:1px solid #444; color:var(--text-main); border-radius:4px;">
+            <option value="">汙染狀態：任何</option>
+            <option value="false">未汙染 (可工藝/塗油)</option>
+            <option value="true">已汙染 (Corrupted)</option>
+          </select>
+
+          <select id="filter-special" style="flex:1; min-width:140px; padding:7px 10px; background:var(--bg-card); border:1px solid #444; color:#93c5fd; border-radius:4px;">
+            <option value="">特殊基底：無限制</option>
+            <option value="fractured">破裂之物 (鎖詞基底)</option>
+            <option value="synthesised">追憶之物 (特殊固定詞)</option>
+            <option value="searing">灼烙總督物品 (紅王勢力)</option>
+            <option value="tangled">吞噬天地物品 (藍王勢力)</option>
+            <option value="shaper">塑界者物品 (Shaper)</option>
+            <option value="elder">尊師物品 (Elder)</option>
+            <option value="crusader">聖戰軍物品 (Crusader)</option>
+            <option value="redeemer">救贖者物品 (Redeemer)</option>
+            <option value="hunter">狩獵者物品 (Hunter)</option>
+            <option value="warlord">督軍物品 (Warlord)</option>
+            <option value="not_mirrored">未複製 (可繼續加工)</option>
+            <option value="not_crafted">未工藝 (空詞綴可附魔)</option>
+            <option value="foulborn">穢生物品 (Foulborn)</option>
+          </select>
+
+        </div>
+
         <div id="stat-inputs"></div>
       </div>
 
@@ -240,18 +273,37 @@
       <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
         <span style="color:var(--text-gold); font-size:0.9rem; white-space:nowrap;">⚡ 快速帶入範本：</span>
         <select id="recipe-preset-select" style="flex:1; padding:8px 12px; background:var(--bg-card); border:1px solid var(--border-gold); color:var(--text-main); border-radius:4px;">
-          <option value="">-- 選擇常用塗油 / 工藝 / 符文自動填入 --</option>
+          <option value="">-- 選擇常用塗油 / 工藝 / 符文一鍵帶入 --</option>
         </select>
       </div>
-      <div class="add-form">
-        <input type="text" id="new-title" placeholder="目標名稱（例：項鍊塗油 - 魅力）" style="flex:2; min-width:180px;">
-        <input type="text" id="new-tag" placeholder="分類（例：塗油 / 工藝台）" style="width:130px;">
-        <input type="text" id="new-mats" placeholder="材料格式：金色聖油*1, 乳白聖油*2" style="flex:2; min-width:200px;">
-        <button class="btn-primary" id="btn-add-recipe">＋ 新增追蹤</button>
+
+      <div class="add-form" style="background:#141418; padding:12px; border-radius:6px; border:1px solid #2e2e36;">
+        <select id="new-tag" style="padding:8px 10px; background:var(--bg-card); border:1px solid #444; color:var(--text-gold); border-radius:4px;">
+          <option value="聖油塗油">分類：聖油塗油</option>
+          <option value="工藝台">分類：工藝台</option>
+          <option value="符文鑲嵌">分類：符文鑲嵌</option>
+          <option value="買裝存錢">分類：買裝存錢</option>
+          <option value="其他目標">分類：其他目標</option>
+        </select>
+
+        <input type="text" id="new-title" list="title-suggestions" placeholder="選擇或輸入目標名稱（例：項鍊塗油 - 魅力）" style="flex:2; min-width:200px;">
+        <datalist id="title-suggestions"></datalist>
+
+        <div style="display:flex; gap:6px; width:100%; align-items:center; flex-wrap:wrap; margin-top:4px;">
+          <select id="mat-picker" style="flex:1; min-width:160px; padding:8px 10px; background:var(--bg-card); border:1px solid #444; color:#93c5fd; border-radius:4px;">
+            <option value="">-- 點此選擇要加入的材料 --</option>
+          </select>
+          <input type="number" id="mat-qty" value="1" min="1" style="width:65px; text-align:center;">
+          <button type="button" class="btn-copy" id="btn-append-mat" style="padding:8px 12px;">＋ 插入材料</button>
+          <input type="text" id="new-mats" placeholder="已選材料（或直接手動修改，例：金色聖油*1, 乳白聖油*2）" style="flex:2; min-width:220px;">
+          <button class="btn-primary" id="btn-add-recipe">✔ 新增追蹤</button>
+        </div>
       </div>
+
       <div id="recipe-list"></div>
     </div>
   </div>
+
 </div>
 <div class="toast" id="toast">已複製到剪貼簿！</div>
 <script>
@@ -531,6 +583,34 @@
 
     renderPresets();
     renderRegexUI();
+    var titleList = document.getElementById('title-suggestions');
+    var matPicker = document.getElementById('mat-picker');
+    if (titleList && matPicker) {
+      titleList.innerHTML = '';
+      matPicker.innerHTML = '<option value="">-- 點此選擇要加入的材料 --</option>';
+
+      var suggestions = currentGame === 'poe1'
+        ? ['項鍊塗油：魅力', '項鍊塗油：野獸之心', '項鍊塗油：主權', '戒指工藝：非引導魔力消耗 -7', '鞋子工藝：跑速與猛攻', '存錢買獵首 / 魔血']
+        : ['主手武器：雙鐵符文', '防具補全抗：三元素符文', '胸甲精魂：阿茲卡帕靈魂核心', '項鍊塗油：風暴編織者', '存錢換高精魂胸甲'];
+
+      suggestions.forEach(function(s) {
+        var op = document.createElement('option');
+        op.value = s;
+        titleList.appendChild(op);
+      });
+
+      var matOptions = currentGame === 'poe1'
+        ? ['清透油瓶', '深褐油瓶', '琥珀油瓶', '翠綠油瓶', '清綠油瓶', '碧藍油瓶', '靛青油瓶', '奼紫油瓶', '緋紅油瓶', '漆黑油瓶', '乳白油瓶', '純銀油瓶', '金黃油瓶', '三相之油', '汙染油瓶', '混沌石', '神聖石', '崇高石', '重鑄石']
+        : ['鐵符文', '冰河符文', '暴風符文', '烈焰符文', '肉體符文', '心靈符文', '重生符文', '激勵符文', '阿茲卡帕靈魂核心', '崇高石', '神聖石', '混沌石', '罪惡情緒', '恐懼情緒', '孤立情緒'];
+
+      matOptions.forEach(function(m) {
+        var op = document.createElement('option');
+        op.value = m;
+        op.textContent = m;
+        matPicker.appendChild(op);
+      });
+    }
+
     renderRecipes();
   }
 
@@ -584,10 +664,46 @@
       sort: { price: 'asc' }
     };
 
+    var rarityVal = document.getElementById('filter-rarity').value;
+    var corruptVal = document.getElementById('filter-corrupted').value;
+    var specialVal = document.getElementById('filter-special').value;
+
     var filtersObj = {};
-    if (cat) filtersObj.type_filters = { filters: { category: { option: cat } } };
-    if (hasEquip) filtersObj.equipment_filters = { filters: equipFilters };
-    if (Object.keys(filtersObj).length > 0) queryObj.query.filters = filtersObj;
+    var typeFilters = {};
+    if (cat) typeFilters.category = { option: cat };
+    if (rarityVal) typeFilters.rarity = { option: rarityVal };
+    if (Object.keys(typeFilters).length > 0) {
+      filtersObj.type_filters = { filters: typeFilters };
+    }
+
+    if (hasEquip) {
+      filtersObj.equipment_filters = { filters: equipFilters };
+    }
+
+    var miscFilters = {};
+    if (corruptVal === 'true') miscFilters.corrupted = { option: 'true' };
+    if (corruptVal === 'false') miscFilters.corrupted = { option: 'false' };
+    if (specialVal === 'fractured') miscFilters.fractured_item = { option: 'true' };
+    if (specialVal === 'synthesised') miscFilters.synthesised_item = { option: 'true' };
+    if (specialVal === 'searing') miscFilters.searing_item = { option: 'true' };
+    if (specialVal === 'tangled') miscFilters.tangled_item = { option: 'true' };
+    if (specialVal === 'shaper') miscFilters.shaper_item = { option: 'true' };
+    if (specialVal === 'elder') miscFilters.elder_item = { option: 'true' };
+    if (specialVal === 'crusader') miscFilters.crusader_item = { option: 'true' };
+    if (specialVal === 'redeemer') miscFilters.redeemer_item = { option: 'true' };
+    if (specialVal === 'hunter') miscFilters.hunter_item = { option: 'true' };
+    if (specialVal === 'warlord') miscFilters.warlord_item = { option: 'true' };
+    if (specialVal === 'not_mirrored') miscFilters.mirrored = { option: 'false' };
+    if (specialVal === 'not_crafted') miscFilters.crafted = { option: 'false' };
+    if (specialVal === 'foulborn') miscFilters.foulborn_item = { option: 'true' };
+
+    if (Object.keys(miscFilters).length > 0) {
+      filtersObj.misc_filters = { filters: miscFilters };
+    }
+
+    if (Object.keys(filtersObj).length > 0) {
+      queryObj.query.filters = filtersObj;
+    }
 
     var domain = 'https://' + 'pathofexile.tw';
     var url = domain + cfg.urlPath + encodeURIComponent(league) + '?q=' + encodeURIComponent(JSON.stringify(queryObj));
@@ -969,6 +1085,20 @@
       list.appendChild(card);
     });
   }
+  document.getElementById('btn-append-mat').addEventListener('click', function() {
+    var matName = document.getElementById('mat-picker').value;
+    var qty = parseInt(document.getElementById('mat-qty').value, 10) || 1;
+    if (!matName) {
+      alert('請先從下拉選單選擇一種材料！');
+      return;
+    }
+    var matsInput = document.getElementById('new-mats');
+    var currentVal = matsInput.value.trim();
+    var entry = matName + '*' + qty;
+    matsInput.value = currentVal ? (currentVal + ', ' + entry) : entry;
+    document.getElementById('mat-picker').value = '';
+    document.getElementById('mat-qty').value = '1';
+  });
 
   document.getElementById('btn-add-recipe').addEventListener('click', function() {
     var title = document.getElementById('new-title').value.trim();
