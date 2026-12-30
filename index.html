@@ -179,6 +179,13 @@
   <div id="tab-market" class="tab-content active">
     <div class="grid-2">
       <div class="panel">
+        <div style="background:linear-gradient(135deg, #262018 0%, #1a1a20 100%); border:1px solid var(--border-gold); padding:12px; border-radius:6px; margin-bottom:15px;">
+          <div style="color:var(--text-gold); font-size:0.9rem; font-weight:bold; margin-bottom:6px;">✨ 一句話智慧填單（自動勾選並標記重點）</div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="smart-prompt" placeholder="例：未汙染 破裂 戒指 三抗90 生命70（按 Enter）" style="flex:1; padding:8px 12px; background:#101014; border:1px solid #555; color:#fff; border-radius:4px;">
+            <button class="btn-primary" id="btn-smart-parse">🪄 幫我標出</button>
+          </div>
+        </div>
         <h2 id="step1-title">步驟一：選擇部位與需求數值 (POE 1)</h2>
         <div style="display:flex; gap:8px; margin-bottom:15px;">
           <input type="text" id="league-name" value="巫影密會" placeholder="輸入台服賽季名稱" style="flex:1; padding:8px 12px; background:#121215; border:1px solid #444; color:var(--text-gold); border-radius:4px; font-weight:bold;">
@@ -637,16 +644,34 @@
     var statFilters = new Array();
     var equipFilters = {};
     var hasEquip = false;
+    var rarityVal = document.getElementById('filter-rarity').value;
+    var corruptVal = document.getElementById('filter-corrupted').value;
+    var specialVal = document.getElementById('filter-special').value;
+    var smartText = document.getElementById('smart-prompt') ? document.getElementById('smart-prompt').value : '';
+
+    var fracturedIdMap = {
+      '血': 'fractured.stat_3299347043',
+      '混抗': 'fractured.stat_2923486259',
+      '跑': 'fractured.stat_2250533757',
+      '暴率': 'fractured.stat_587431675'
+    };
 
     document.querySelectorAll('#stat-inputs .stat-row').forEach(function(row) {
       var cb = row.querySelector('input[type="checkbox"]');
       var num = parseInt(row.querySelector('input[type="number"]').value, 10);
       var fType = row.getAttribute('data-type');
       var fId = row.getAttribute('data-id');
+      var shortKey = row.getAttribute('data-short');
 
       if (cb.checked && fId) {
         if (fType === 'stat') {
-          var item = { id: fId };
+          var finalId = fId;
+          if (specialVal === 'fractured' && fracturedIdMap[shortKey]) {
+            if (smartText.indexOf('破裂') !== -1 || cb.checked) {
+              finalId = fracturedIdMap[shortKey];
+            }
+          }
+          var item = { id: finalId };
           if (!isNaN(num)) item.value = { min: num };
           statFilters.push(item);
         } else if (fType === 'equip' && !isNaN(num)) {
@@ -663,10 +688,6 @@
       },
       sort: { price: 'asc' }
     };
-
-    var rarityVal = document.getElementById('filter-rarity').value;
-    var corruptVal = document.getElementById('filter-corrupted').value;
-    var specialVal = document.getElementById('filter-special').value;
 
     var filtersObj = {};
     var typeFilters = {};
@@ -1116,13 +1137,124 @@
       var mNeed = parseInt(parts.shift(), 10) || 1;
       return { name: mName, need: mNeed, have: 0 };
     });
-
     var recipes = getRecipes();
     recipes.unshift({ id: Date.now(), title: title, tag: tag, mats: mats });
     document.getElementById('new-title').value = '';
     document.getElementById('new-mats').value = '';
     saveRecipes(recipes);
     showToast('已新增至追蹤清單！');
+  });
+  function runSmartParse() {
+    var text = document.getElementById('smart-prompt').value.trim();
+    if (!text) return;
+
+    if (/二代|poe2|POE2|精魂/.test(text) && currentGame !== 'poe2') {
+      document.querySelector('.game-btn[data-game="poe2"]').click();
+    } else if (/一代|poe1|POE1|破裂|追憶|塑界|尊師/.test(text) && currentGame !== 'poe1') {
+      document.querySelector('.game-btn[data-game="poe1"]').click();
+    }
+
+    var cfg = gameConfig[currentGame];
+    var matched = new Array();
+
+    var slotAlias = {
+      '頭部': ['頭部', '頭盔', '帽子', '頭'],
+      '胸甲': ['胸甲', '衣服', '身甲', '衣'],
+      '手套': ['手套', '護手', '手'],
+      '鞋子': ['鞋子', '鞋', '腳'],
+      '盾牌': ['盾牌', '盾'],
+      '項鍊': ['項鍊', '項鏈', '鍊'],
+      '戒指': ['戒指', '戒'],
+      '腰帶': ['腰帶', '皮帶'],
+      '藥劑': ['藥劑', '藥水', '水']
+    };
+
+    cfg.slots.forEach(function(s) {
+      if (s.name === '全部裝備') return;
+      var namesToMatch = slotAlias[s.name] || [s.name];
+      var isHit = namesToMatch.some(function(alias) {
+        return text.indexOf(alias) !== -1;
+      });
+      if (isHit) {
+        document.querySelectorAll('.slot-btn').forEach(function(b) {
+          b.classList.toggle('active', b.getAttribute('data-slot') === s.name);
+        });
+        matched.push(s.name);
+      }
+    });
+
+    var rEl = document.getElementById('filter-rarity');
+    var cEl = document.getElementById('filter-corrupted');
+    var sEl = document.getElementById('filter-special');
+    if (rEl) {
+      if (/非傳奇|黃裝/.test(text)) rEl.value = 'nonunique';
+      else if (/傳奇|暗金/.test(text)) rEl.value = 'unique';
+      else if (/稀有/.test(text)) rEl.value = 'rare';
+    }
+    if (cEl) {
+      if (/未汙染|沒汙染/.test(text)) { cEl.value = 'false'; matched.push('未汙染'); }
+      else if (/已汙染|汙染/.test(text)) { cEl.value = 'true'; matched.push('已汙染'); }
+    }
+    if (sEl) {
+      var sp = [
+        { k: '破裂', v: 'fractured', n: '破裂' }, { k: '追憶', v: 'synthesised', n: '追憶' },
+        { k: '紅王|灼烙', v: 'searing', n: '紅王' }, { k: '藍王|吞噬', v: 'tangled', n: '藍王' },
+        { k: '塑界', v: 'shaper', n: '塑界' }, { k: '尊師', v: 'elder', n: '尊師' },
+        { k: '聖戰', v: 'crusader', n: '聖戰' }, { k: '救贖', v: 'redeemer', n: '救贖' },
+        { k: '狩獵', v: 'hunter', n: '狩獵' }, { k: '督軍', v: 'warlord', n: '督軍' },
+        { k: '未複製', v: 'not_mirrored', n: '未複製' }, { k: '未工藝', v: 'not_crafted', n: '未工藝' }
+      ];
+      sp.forEach(function(m) {
+        if (new RegExp(m.k).test(text)) {
+          sEl.value = m.v;
+          matched.push(m.n);
+        }
+      });
+    }
+
+    var kw = {
+      '抗': '(?:三抗|元素抗性|元素抗|抗性|抗)',
+      '血': '(?:最大生命|生命|血量|血)',
+      '能力': '(?:總能力值|能力值|能力|三圍)',
+      '混抗': '(?:混沌抗性|混沌抗|混抗)',
+      '跑': '(?:移動速度|跑速|移速|跑|速)',
+      '暴率': '(?:暴擊率|暴擊|暴率)',
+      '護盾': '(?:能量護盾|護盾|ES|es)',
+      '精魂': '(?:精魂|Spirit|spirit)',
+      '稀有度': '(?:物品稀有度|稀有度|打寶)'
+    };
+
+    document.querySelectorAll('#stat-inputs .stat-row').forEach(function(row) {
+      var cb = row.querySelector('input[type="checkbox"]');
+      var num = row.querySelector('input[type="number"]');
+      var key = row.getAttribute('data-short');
+      var pat = kw[key] || key;
+
+      var mBefore = text.match(new RegExp('(\\d+)' + pat));
+      var mAfter = text.match(new RegExp(pat + '[:：=]?\\s*(\\d+)'));
+      var mWordOnly = text.match(new RegExp(pat));
+
+      row.style.border = 'none';
+      row.style.boxShadow = 'none';
+
+      if (mBefore || mAfter || mWordOnly) {
+        var val = mBefore ? mBefore[1] : (mAfter ? mAfter[1] : num.value);
+        cb.checked = true;
+        num.value = val;
+        row.style.border = '1px solid #facc15';
+        row.style.boxShadow = '0 0 8px rgba(250, 204, 21, 0.35)';
+        matched.push(key + val);
+      } else {
+        cb.checked = false;
+      }
+    });
+
+    showToast(matched.length > 0 ? '✨ 已標出：' + matched.join(' / ') : '未偵測到明確詞綴');
+  }
+
+  document.getElementById('btn-smart-parse').addEventListener('click', runSmartParse);
+  document.getElementById('smart-prompt').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') runSmartParse();
   });
 
   initGameUI();
