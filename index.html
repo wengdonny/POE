@@ -166,6 +166,11 @@
       <button class="game-btn active" data-game="poe1">⚔️ POE 1（一代）</button>
       <button class="game-btn" data-game="poe2">🔥 POE 2（二代）</button>
     </div>
+    <div style="margin-top:10px; display:flex; justify-content:center; gap:8px;">
+      <button class="btn-copy" id="btn-export-data" style="font-size:0.8rem;">💾 匯出全部備份檔</button>
+      <button class="btn-copy" id="btn-import-data" style="font-size:0.8rem;">📂 匯入還原備份</button>
+      <input type="file" id="import-file-input" accept=".json" style="display:none;">
+    </div>
   </header>
 
 
@@ -173,6 +178,7 @@
     <button class="tab-btn active" id="btn-tab-market">1. 市集快速篩選＆書籤</button>
     <button class="tab-btn" id="btn-tab-regex">2. 地圖 Regex 詞綴庫</button>
     <button class="tab-btn" id="btn-tab-craft">3. 流派材料筆記本</button>
+    <button class="tab-btn" id="btn-tab-calc">4. 通貨找零＆批量計算機</button>
   </div>
 
   <!-- 第 1 頁：市集快速篩選 -->
@@ -185,6 +191,11 @@
             <input type="text" id="smart-prompt" placeholder="例：未汙染 破裂 戒指 三抗90 生命70（按 Enter）" style="flex:1; padding:8px 12px; background:#101014; border:1px solid #555; color:#fff; border-radius:4px;">
             <button class="btn-primary" id="btn-smart-parse">🪄 幫我標出</button>
           </div>
+        </div>
+        <div style="background:#161922; border:1px solid #3b82f6; padding:12px; border-radius:6px; margin-bottom:15px;">
+          <div style="color:#93c5fd; font-size:0.9rem; font-weight:bold; margin-bottom:6px;">📋 遊戲內按 Ctrl+C 複製裝備，點下方格子按 Ctrl+V 自動解析查價</div>
+          <textarea id="item-paste-box" rows="2" placeholder="點這裡按 Ctrl + V 貼上遊戲裝備文字（支援 POE 1 & POE 2）..." style="width:100%; padding:8px; background:#0e1015; border:1px solid #444; color:#e4e4e7; border-radius:4px; resize:none; font-size:0.85rem;"></textarea>
+          <div id="item-parse-summary" style="font-size:0.82rem; color:#4ade80; margin-top:6px; display:none;"></div>
         </div>
         <h2 id="step1-title">步驟一：選擇部位與需求數值 (POE 1)</h2>
         <div style="display:flex; gap:8px; margin-bottom:15px;">
@@ -223,6 +234,22 @@
             <option value="foulborn">穢生物品 (Foulborn)</option>
           </select>
 
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:15px; align-items:center;">
+          <input type="number" id="filter-ilvl" placeholder="最低物等 (如 85)" min="1" max="100" style="width:125px; padding:7px 10px; background:var(--bg-card); border:1px solid #444; color:var(--text-main); border-radius:4px;">
+          <div style="display:flex; gap:4px; align-items:center;">
+            <input type="number" id="filter-max-price" placeholder="最高價格" min="1" style="width:90px; padding:7px 8px; background:var(--bg-card); border:1px solid #444; color:var(--text-gold); border-radius:4px;">
+            <select id="filter-price-unit" style="padding:7px 6px; background:var(--bg-card); border:1px solid #444; color:var(--text-gold); border-radius:4px;">
+              <option value="chaos">混沌石 (C)</option>
+              <option value="divine">神聖石 (D)</option>
+            </select>
+          </div>
+          <label style="display:flex; align-items:center; gap:5px; background:var(--bg-card); padding:7px 10px; border:1px solid #444; border-radius:4px; font-size:0.85rem; cursor:pointer;">
+            <input type="checkbox" id="filter-6l"> 6 連線 (6L)
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; background:var(--bg-card); padding:7px 10px; border:1px solid #444; border-radius:4px; font-size:0.85rem; cursor:pointer;" title="已汙染且擁有基底固定詞">
+            <input type="checkbox" id="filter-double-corrupt"> 雙腐化基底
+          </label>
         </div>
 
         <div id="stat-inputs"></div>
@@ -310,6 +337,42 @@
       <div id="recipe-list"></div>
     </div>
   </div>
+  <!-- 第 4 頁：通貨匯率與批量計算機 -->
+  <div id="tab-calc" class="tab-content">
+    <div class="grid-2">
+      <div class="panel">
+        <h2>神聖石 (D) ⇄ 混沌石 (C) 找零計算機</h2>
+        <div class="stat-row">
+          <label>目前市價：1 神聖石 (D) = 多少混沌石 (C)</label>
+          <input type="number" id="calc-rate" value="180" min="1">
+        </div>
+        <div class="stat-row">
+          <label>輸入神聖石數量（支援小數，如 0.4 或 1.7）</label>
+          <input type="number" id="calc-div-input" value="0.5" step="0.1">
+        </div>
+        <div style="background:#121215; border:1px solid var(--border-gold); padding:14px; border-radius:6px; margin-top:12px;">
+          <div style="color:var(--text-muted); font-size:0.85rem;">交易應付金額：</div>
+          <div id="calc-div-result" style="color:#4ade80; font-size:1.25rem; font-weight:bold; margin-top:4px;">0 神聖石 + 90 混沌石（總計 90 C）</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>批量收購總價計算機（甲蟲 / 聖油 / 化石）</h2>
+        <div class="stat-row">
+          <label>單顆價格（混沌石 C）</label>
+          <input type="number" id="bulk-unit-price" value="5" step="0.5">
+        </div>
+        <div class="stat-row">
+          <label>購買總數量（顆）</label>
+          <input type="number" id="bulk-qty" value="40" min="1">
+        </div>
+        <div style="background:#121215; border:1px solid var(--border-gold); padding:14px; border-radius:6px; margin-top:12px;">
+          <div style="color:var(--text-muted); font-size:0.85rem;">批量總花費換算：</div>
+          <div id="bulk-result" style="color:var(--text-gold); font-size:1.25rem; font-weight:bold; margin-top:4px;">總計 200 C（約 1 D + 20 C）</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
 </div>
 <div class="toast" id="toast">已複製到剪貼簿！</div>
@@ -351,7 +414,7 @@
       stats: [
         { label: '總元素抗性 (三抗總和)', short: '抗', type: 'stat', id: 'pseudo.pseudo_total_elemental_resistance', def: 90, chk: true },
         { label: '最大生命 (含力量換算)', short: '血', type: 'stat', id: 'pseudo.pseudo_total_life', def: 70, chk: true },
-        { label: '總能力值 (力+敏+智)', short: '能力', type: 'stat', id: 'pseudo.pseudo_total_attributes', def: 60, chk: false },
+        { label: '總能力值 (力+敏+智)', short: '能力', type: 'stat', id: 'pseudo.pseudo_total_all_attributes', def: 60, chk: false },
         { label: '混沌抗性', short: '混抗', type: 'stat', id: 'pseudo.pseudo_total_chaos_resistance', def: 25, chk: false },
         { label: '移動速度 (鞋子必勾)', short: '跑', type: 'stat', id: 'pseudo.pseudo_increased_movement_speed', def: 25, chk: false },
         { label: '攻擊與法術暴擊率', short: '暴率', type: 'stat', id: 'pseudo.pseudo_global_critical_strike_chance', def: 30, chk: false }
@@ -491,12 +554,14 @@
     setTimeout(function() { t.style.opacity = '0'; }, 1800);
   }
 
-  // 三分頁切換
+  // 四分頁切換
   var tabMap = [
     { btn: 'btn-tab-market', pane: 'tab-market' },
     { btn: 'btn-tab-regex', pane: 'tab-regex' },
-    { btn: 'btn-tab-craft', pane: 'tab-craft' }
+    { btn: 'btn-tab-craft', pane: 'tab-craft' },
+    { btn: 'btn-tab-calc', pane: 'tab-calc' }
   ];
+
 
   tabMap.forEach(function(t) {
     document.getElementById(t.btn).addEventListener('click', function() {
@@ -515,6 +580,7 @@
       document.querySelectorAll('.game-btn').forEach(function(b) { b.classList.remove('active'); });
       btn.classList.add('active');
       currentGame = btn.getAttribute('data-game');
+
       initGameUI();
       showToast('已切換至 ' + (currentGame === 'poe1' ? 'POE 1（一代）' : 'POE 2（二代）'));
     });
@@ -720,6 +786,28 @@
 
     if (Object.keys(miscFilters).length > 0) {
       filtersObj.misc_filters = { filters: miscFilters };
+    }
+    var ilvlVal = parseInt(document.getElementById('filter-ilvl').value, 10);
+    var maxPriceVal = parseFloat(document.getElementById('filter-max-price').value);
+    var priceUnit = document.getElementById('filter-price-unit').value;
+    var is6L = document.getElementById('filter-6l').checked;
+    var isDoubleCorrupt = document.getElementById('filter-double-corrupt').checked;
+
+    if (!isNaN(ilvlVal)) {
+      miscFilters.ilvl = { min: ilvlVal };
+    }
+    if (isDoubleCorrupt) {
+      miscFilters.corrupted = { option: 'true' };
+      miscFilters.corrupted_mod_count = { min: 2 };
+    }
+    if (Object.keys(miscFilters).length > 0) {
+      filtersObj.misc_filters = { filters: miscFilters };
+    }
+    if (is6L) {
+      filtersObj.socket_filters = { filters: { links: { min: 6 } } };
+    }
+    if (!isNaN(maxPriceVal)) {
+      filtersObj.trade_filters = { filters: { price: { max: maxPriceVal, option: priceUnit } } };
     }
 
     if (Object.keys(filtersObj).length > 0) {
@@ -1248,6 +1336,15 @@
         cb.checked = false;
       }
     });
+    var mIlvl = text.match(/(\d+)\s*(?:等|物等)/);
+    if (mIlvl) { document.getElementById('filter-ilvl').value = mIlvl[1]; matched.push(mIlvl[1] + '等'); }
+    var mPrice = text.match(/(\d+(?:\.\d+)?)\s*([dDcC神聖混沌])(?:內|以內)?/);
+    if (mPrice) {
+      document.getElementById('filter-max-price').value = mPrice[1];
+      document.getElementById('filter-price-unit').value = /[dD神聖]/.test(mPrice[2]) ? 'divine' : 'chaos';
+      matched.push(mPrice[1] + (/[dD神聖]/.test(mPrice[2]) ? 'D' : 'C') + '內');
+    }
+    if (/6連|6L|六連/.test(text)) { document.getElementById('filter-6l').checked = true; matched.push('6連'); }
 
     showToast(matched.length > 0 ? '✨ 已標出：' + matched.join(' / ') : '未偵測到明確詞綴');
   }
@@ -1255,6 +1352,182 @@
   document.getElementById('btn-smart-parse').addEventListener('click', runSmartParse);
   document.getElementById('smart-prompt').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') runSmartParse();
+  });
+  // 匯出與匯入備份檔
+  document.getElementById('btn-export-data').addEventListener('click', function() {
+    var backup = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('poe_') === 0) backup[k] = localStorage.getItem(k);
+    }
+    var blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'poe_helper_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    showToast('💾 已下載備份檔！');
+  });
+
+  document.getElementById('btn-import-data').addEventListener('click', function() {
+    document.getElementById('import-file-input').click();
+  });
+
+  document.getElementById('import-file-input').addEventListener('change', function(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        var data = JSON.parse(evt.target.result);
+        Object.keys(data).forEach(function(k) {
+          if (k.indexOf('poe_') === 0) localStorage.setItem(k, data[k]);
+        });
+        initGameUI();
+        showToast('📂 備份還原成功！');
+      } catch (err) {
+        alert('備份檔格式錯誤！');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // 第 4 頁計算機即時換算
+  function updateCalc() {
+    var rate = parseFloat(document.getElementById('calc-rate').value) || 180;
+    var divIn = parseFloat(document.getElementById('calc-div-input').value) || 0;
+    var totalC = Math.round(divIn * rate);
+    var fullD = Math.floor(divIn);
+    var remC = Math.round((divIn - fullD) * rate);
+    document.getElementById('calc-div-result').textContent = fullD + ' 神聖石 + ' + remC + ' 混沌石（總計 ' + totalC + ' C）';
+
+    var unitP = parseFloat(document.getElementById('bulk-unit-price').value) || 0;
+    var qty = parseInt(document.getElementById('bulk-qty').value, 10) || 0;
+    var bulkC = Math.round(unitP * qty);
+    var bulkD = Math.floor(bulkC / rate);
+    var bulkRemC = bulkC % rate;
+    document.getElementById('bulk-result').textContent = '總計 ' + bulkC + ' C（約 ' + bulkD + ' D + ' + bulkRemC + ' C）';
+  }
+
+  ['calc-rate', 'calc-div-input', 'bulk-unit-price', 'bulk-qty'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateCalc);
+  });
+  updateCalc();
+  // 遊戲內複製裝備貼上自動解析
+  document.getElementById('item-paste-box').addEventListener('paste', function() {
+    var box = this;
+    setTimeout(function() {
+      var raw = box.value.trim();
+      if (!raw) return;
+
+      var isPoe2 = /Item Class: (Quarterstaves|Crossbows|Foci|Charms)|物品種類: (細杖|十字弓|法器|護符)|精魂|Spirit/.test(raw);
+      if (isPoe2 && currentGame !== 'poe2') {
+        document.querySelector('.game-btn[data-game="poe2"]').click();
+      } else if (!isPoe2 && currentGame !== 'poe1') {
+        document.querySelector('.game-btn[data-game="poe1"]').click();
+      }
+
+      var lines = raw.split(/\r?\n/);
+      var rarityLine = lines.find(function(l) { return l.indexOf('稀有度:') === 0 || l.indexOf('Rarity:') === 0; }) || '';
+      var isUnique = /傳奇|Unique/.test(rarityLine);
+      var uniqueName = (isUnique && lines.length > 2) ? lines[2].trim() : '';
+
+      var rEl = document.getElementById('filter-rarity');
+      if (rEl) {
+        if (isUnique) rEl.value = 'unique';
+        else if (/稀有|Rare/.test(rarityLine)) rEl.value = 'rare';
+        else rEl.value = 'nonunique';
+      }
+
+      var classLine = lines.find(function(l) { return l.indexOf('物品種類:') === 0 || l.indexOf('Item Class:') === 0; }) || '';
+      var classMap = [
+        { k: '頭部|Helmets', s: '頭部' }, { k: '胸甲|Body Armours', s: '胸甲' },
+        { k: '手套|Gloves', s: '手套' }, { k: '鞋子|Boots', s: '鞋子' },
+        { k: '盾|Shields', s: '盾牌' }, { k: '法器|Foci', s: '法器' },
+        { k: '箭袋|Quivers', s: '箭袋' }, { k: '項鍊|Amulets', s: '項鍊' },
+        { k: '戒指|Rings', s: '戒指' }, { k: '腰帶|Belts', s: '腰帶' },
+        { k: '護符|Charms', s: '護符' }, { k: '珠寶|Jewels', s: '珠寶' },
+        { k: '細杖|Quarterstaves', s: '細杖' }, { k: '十字弓|Crossbows', s: '十字弓' },
+        { k: '弓|Bows', s: '弓' }, { k: '法杖|Wands', s: '法杖' },
+        { k: '長杖|Staves', s: '長杖' }, { k: '權杖|Sceptres', s: '權杖' }
+      ];
+      var detectedSlot = '全部裝備';
+      classMap.forEach(function(m) {
+        if (new RegExp(m.k).test(classLine)) detectedSlot = m.s;
+      });
+      document.querySelectorAll('.slot-btn').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-slot') === detectedSlot);
+      });
+
+      var ilvlMatch = raw.match(/(?:物品等級|Item Level):\s*(\d+)/);
+      var ilvlEl = document.getElementById('filter-ilvl');
+      if (ilvlEl) ilvlEl.value = ilvlMatch ? Math.min(86, parseInt(ilvlMatch[1], 10)) : '';
+
+      var cEl = document.getElementById('filter-corrupted');
+      if (cEl) cEl.value = /(?:已汙染|Corrupted)/.test(raw) ? 'true' : 'false';
+
+      var sEl = document.getElementById('filter-special');
+      if (sEl) {
+        if (/\(fractured\)|破裂/.test(raw)) sEl.value = 'fractured';
+        else if (/塑界者|Shaper/.test(raw)) sEl.value = 'shaper';
+        else if (/尊師|Elder/.test(raw)) sEl.value = 'elder';
+        else sEl.value = '';
+      }
+
+      var sums = { '抗': 0, '血': 0, '能力': 0, '混抗': 0, '跑': 0, '暴率': 0, '護盾': 0, '精魂': 0, '稀有度': 0 };
+
+      lines.forEach(function(line) {
+        if (/^(?:需求|Requirements|物品等級|Item Level|\{)/.test(line)) return;
+        var m;
+        if ((m = line.match(/\+(\d+)(?:\([\d.-]+\))?%\s*(?:火焰|冰冷|閃電)抗性/))) sums['抗'] += parseInt(m[1], 10);
+        if ((m = line.match(/\+(\d+)(?:\([\d.-]+\))?%\s*(?:火焰|冰冷|閃電)[與和](?:火焰|冰冷|閃電)抗性/))) sums['抗'] += parseInt(m[1], 10) * 2;
+        if ((m = line.match(/\+(\d+)(?:\([\d.-]+\))?%\s*(?:火焰|冰冷|閃電)[與和]混沌抗性/))) {
+          var v = parseInt(m[1], 10);
+          sums['抗'] += v;
+          sums['混抗'] += v;
+        }
+        if ((m = line.match(/\+(\d+)(?:\([\d.-]+\))?%\s*全部元素抗性/))) sums['抗'] += parseInt(m[1], 10) * 3;
+        if ((m = line.match(/\+(\d+)(?:\([\d.-]+\))?%\s*混沌抗性/))) sums['混抗'] += parseInt(m[1], 10);
+        if ((m = line.match(/\+(\d+)(?:\([\d.-]+\))?\s*最大生命/))) sums['血'] += parseInt(m[1], 10);
+        if ((m = line.match(/\+(\d+)(?:\([\d.-]+\))?\s*(?:力量|敏捷|智慧)/))) sums['能力'] += parseInt(m[1], 10);
+        if ((m = line.match(/\+(\d+)(?:\([\d.-]+\))?\s*全能力值/))) sums['能力'] += parseInt(m[1], 10) * 3;
+        if ((m = line.match(/增加\s*(\d+)(?:\([\d.-]+\))?%\s*移動速度/))) sums['跑'] += parseInt(m[1], 10);
+        if ((m = line.match(/增加\s*(\d+)(?:\([\d.-]+\))?%\s*物品稀有度/))) sums['稀有度'] += parseInt(m[1], 10);
+        if ((m = line.match(/(?:能量護盾|Energy Shield):\s*(\d+)/))) sums['護盾'] = Math.max(sums['護盾'], parseInt(m[1], 10));
+        if ((m = line.match(/(?:精魂|Spirit):\s*(\d+)/))) sums['精魂'] = Math.max(sums['精魂'], parseInt(m[1], 10));
+      });
+
+      var summaryTags = new Array();
+      document.querySelectorAll('#stat-inputs .stat-row').forEach(function(row) {
+        var cb = row.querySelector('input[type="checkbox"]');
+        var num = row.querySelector('input[type="number"]');
+        var key = row.getAttribute('data-short');
+        row.style.border = 'none';
+        row.style.boxShadow = 'none';
+
+        if (!isUnique && sums[key] > 0) {
+          var ratio = (key === '護盾' || key === '精魂') ? 0.85 : 0.75;
+          var targetVal = Math.max(1, Math.floor(sums[key] * ratio));
+          cb.checked = true;
+          num.value = targetVal;
+          row.style.border = '1px solid #3b82f6';
+          row.style.boxShadow = '0 0 8px rgba(59, 130, 246, 0.4)';
+          summaryTags.push(key + '≥' + targetVal + '(原' + sums[key] + ')');
+        } else {
+          cb.checked = false;
+        }
+      });
+
+      var sumBox = document.getElementById('item-parse-summary');
+      sumBox.style.display = 'block';
+      if (isUnique && uniqueName) {
+        sumBox.textContent = '✨ 偵測到傳奇裝備【' + uniqueName + '】(' + detectedSlot + ')，已切換為傳奇篩選！';
+      } else {
+        sumBox.textContent = '✨ 解析完成【' + detectedSlot + '】：' + (summaryTags.length > 0 ? summaryTags.join('、') : '已帶入基本條件') + ' ➔ 點上方「🚀 一鍵開啟台服市集」即可比價！';
+      }
+      box.value = '';
+      showToast('📋 裝備解析完成！已自動填入相似條件');
+    }, 50);
   });
 
   initGameUI();
