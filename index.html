@@ -256,6 +256,33 @@
       </div>
 
       <div class="panel">
+        <div style="background:#161922; border:1px solid var(--border-gold); padding:12px; border-radius:6px; margin-bottom:15px;">
+          <h2 style="margin-bottom:8px; font-size:1.05rem;">⚡ 白話倉庫搜尋組合器（找裝備 / 洗地圖通用）</h2>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:0.8rem; color:#4ade80; margin-bottom:3px;">✔ 我想要的詞（多個詞用空格隔開，例：力量 生命）</div>
+              <input type="text" id="plain-want" placeholder="例：力量 生命" style="width:100%; padding:7px 10px; background:var(--bg-card); border:1px solid #444; color:#fff; border-radius:4px;">
+            </div>
+            <div style="display:flex; gap:8px;">
+              <div style="flex:1;">
+                <div style="font-size:0.8rem; color:var(--text-gold); margin-bottom:3px;">📌 想要的詞怎麼算？</div>
+                <select id="plain-want-mode" style="width:100%; padding:7px 8px; background:var(--bg-card); border:1px solid #444; color:var(--text-gold); border-radius:4px;">
+                  <option value="all">全部都要有（A 跟 B 同時）</option>
+                  <option value="any">有其中一個就好（A 或 B）</option>
+                </select>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:0.8rem; color:#ef4444; margin-bottom:3px;">✖ 我不要的詞（空格隔開，例：物理）</div>
+                <input type="text" id="plain-not" placeholder="例：物理 反射" style="width:100%; padding:7px 10px; background:var(--bg-card); border:1px solid #444; color:#fff; border-radius:4px;">
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; background:#101014; border:1px solid #444; padding:8px 10px; border-radius:6px;">
+            <span id="plain-output" style="flex:1; font-family:monospace; font-size:0.95rem; color:#4ade80; word-break:break-all;">請輸入想要的詞或不要的詞...</span>
+            <button class="btn-primary" id="btn-copy-plain" style="padding:6px 10px; font-size:0.85rem;">📋 複製</button>
+          </div>
+        </div>
+
         <h2>步驟二：常用買裝條件書籤（自動儲存）</h2>
         <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0;">
           在左側調好條件後按「存為書籤」（不打字會自動命名），點「🚀 開市集」直接帶入搜尋！
@@ -271,6 +298,21 @@
 
   <!-- 第 2 頁：地圖 Regex 詞綴庫 -->
   <div id="tab-regex" class="tab-content">
+
+  <div id="tab-regex" class="tab-content">
+        <div style="flex:2; min-width:200px;">
+          <div style="font-size:0.82rem; color:#ef4444; margin-bottom:4px;">✖ 我不要的詞（多個詞用空格隔開，例：物理 反射）</div>
+          <input type="text" id="plain-not" placeholder="例：物理 反射" style="width:100%; padding:8px 10px; background:var(--bg-card); border:1px solid #444; color:#fff; border-radius:4px;">
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; background:#121215; border:1px solid #444; padding:10px 12px; border-radius:6px;">
+        <span style="color:var(--text-muted); font-size:0.85rem;">轉換結果：</span>
+        <span id="plain-output" style="flex:1; font-family:monospace; font-size:1.05rem; color:#4ade80;">請在上方輸入想要的詞或不要的詞...</span>
+        <button class="btn-primary" id="btn-copy-plain">📋 複製去遊戲貼上</button>
+      </div>
+    </div>
+
     <div class="grid-2">
       <div class="panel">
         <h2 id="regex-title">勾選要排除的地圖詞綴（POE 1）</h2>
@@ -1529,6 +1571,50 @@
       showToast('📋 裝備解析完成！已自動填入相似條件');
     }, 50);
   });
+  function updatePlainSearch() {
+    var wantRaw = document.getElementById('plain-want').value.trim();
+    var notRaw = document.getElementById('plain-not').value.trim();
+    var mode = document.getElementById('plain-want-mode').value;
+    var outEl = document.getElementById('plain-output');
+    var parts = new Array();
+
+    if (wantRaw) {
+      var wantWords = wantRaw.split(/[\s,，]+/).filter(Boolean);
+      if (wantWords.length === 1) parts.push(wantWords[0]);
+      else if (mode === 'all') parts.push(wantWords.join(' '));
+      else parts.push('"' + wantWords.join('|') + '"');
+    }
+    if (notRaw) {
+      var notWords = notRaw.split(/[\s,，]+/).filter(Boolean);
+      if (notWords.length === 1) parts.push('!' + notWords[0]);
+      else parts.push('!"' + notWords.join('|') + '"');
+    }
+
+    if (parts.length === 0) {
+      outEl.textContent = '請輸入想要的詞或不要的詞...';
+      outEl.style.color = '#666';
+    } else {
+      outEl.textContent = parts.join(' ');
+      outEl.style.color = '#4ade80';
+    }
+  }
+
+  ['plain-want', 'plain-not'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', updatePlainSearch);
+  });
+  var plainModeEl = document.getElementById('plain-want-mode');
+  if (plainModeEl) plainModeEl.addEventListener('change', updatePlainSearch);
+
+  var btnCopyPlain = document.getElementById('btn-copy-plain');
+  if (btnCopyPlain) {
+    btnCopyPlain.addEventListener('click', function() {
+      var txt = document.getElementById('plain-output').textContent;
+      if (txt.indexOf('請輸入') !== -1) { alert('請先輸入關鍵字！'); return; }
+      navigator.clipboard.writeText(txt);
+      showToast('已複製搜尋字串：' + txt);
+    });
+  }
 
   initGameUI();
 </script>
